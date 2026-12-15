@@ -533,11 +533,17 @@ class AndroidAutoHelper {
       );
     }
 
+    // When listing the tracks inside an album or playlist, remember that album/playlist on each track,
+    // so tapping a track can queue the rest of the collection instead of only playing that track.
+    final listingCollectionTracks =
+        itemId.parentType == MediaItemParentType.collection &&
+        (itemId.contentType == ContentType.playlists || itemId.contentType == ContentType.albums);
+
     for (final item in items) {
       final mediaItem = await queueService.generateMediaItem(
         item,
         parentType: MediaItemParentType.collection,
-        parentId: item.parentId,
+        parentId: listingCollectionTracks && item.type == "Audio" ? itemId.itemId : item.parentId,
         isPlayable: _isPlayable,
       );
       mediaItems.add(mediaItem);
@@ -600,6 +606,12 @@ class AndroidAutoHelper {
       );
       return;
     }
+    // A single track tapped inside an album or playlist: queue the whole collection, starting at that track.
+    if (itemId.contentType == ContentType.tracks && itemId.parentId != null) {
+      final started = await _playTrackInCollection(itemId);
+      if (started) return;
+    }
+
     // get all tracks of current parent
     final parentItem = await getParentFromId(itemId.itemId!);
 
@@ -634,6 +646,47 @@ class AndroidAutoHelper {
         item: parentItem,
       ),
     );
+  }
+
+  /// Plays the album or playlist a track was listed in, starting at that track.
+  /// Returns false if the parent isn't an album/playlist or the track can't be found in it,
+  /// so the caller can fall back to the default behaviour.
+  Future<bool> _playTrackInCollection(MediaItemId trackId) async {
+    final queueService = GetIt.instance<QueueService>();
+
+    final collection = await getParentFromId(trackId.parentId!);
+    if (collection == null) return false;
+
+    final ContentType collectionType;
+    try {
+      collectionType = ContentType.fromItemType(collection.type);
+    } on FormatException {
+      return false;
+    }
+    if (collectionType != ContentType.playlists && collectionType != ContentType.albums) return false;
+
+    // Same list the car is showing, so the queue order matches what was on screen.
+    final tracks = await getBaseItems(
+      MediaItemId(
+        contentType: collectionType,
+        parentType: MediaItemParentType.collection,
+        itemId: collection.id,
+      ),
+    );
+    final startingIndex = tracks.indexWhere((track) => track.id == trackId.itemId);
+    if (startingIndex < 0) return false;
+
+    await queueService.startPlayback(
+      items: tracks,
+      startingIndex: startingIndex,
+      source: QueueItemSource(
+        type: collectionType == ContentType.playlists ? QueueItemSourceType.playlist : QueueItemSourceType.album,
+        name: QueueItemSourceName(type: QueueItemSourceNameType.preTranslated, pretranslatedName: collection.name),
+        id: collection.id,
+        item: collection,
+      ),
+    );
+    return true;
   }
 
   Future<List<BaseItemDto>> _searchTracks(AndroidAutoSearchQuery searchQuery, {int limit = 20}) async {
