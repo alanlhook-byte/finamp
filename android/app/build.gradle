@@ -61,7 +61,13 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
-            resValue "string", "app_name", "Finamp"
+            if (project.hasProperty('personalBuild')) {
+                // Personal fork build: separate app id so it installs alongside Play Store Finamp
+                applicationIdSuffix '.personal'
+                resValue "string", "app_name", "Finamp Personal"
+            } else {
+                resValue "string", "app_name", "Finamp"
+            }
             // shrinkResources false
             // minifyEnabled false
         }
