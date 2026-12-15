@@ -998,6 +998,18 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   /// Returns the top-level browsable categories for use in a media browser.
   List<MediaItem> _getRootMenu() {
     return [
+      // Personal build order. Android Auto shows only the first 4 as tabs, so the most-used come first.
+      MediaItem(
+        id: AndroidAutoHelper.downloadedRootId,
+        title: _appLocalizations?.downloads ?? "Downloads",
+        playable: false,
+      ),
+      MediaItem(
+        id: MediaItemId(contentType: ContentType.playlists, parentType: MediaItemParentType.rootCollection).toString(),
+        // ignore: deprecated_member_use_from_same_package
+        title: _appLocalizations?.playlists ?? ContentType.playlists.toString(),
+        playable: false,
+      ),
       MediaItem(
         id: MediaItemId(contentType: ContentType.albums, parentType: MediaItemParentType.rootCollection).toString(),
         // ignore: deprecated_member_use_from_same_package
@@ -1014,21 +1026,15 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
         playable: false,
       ),
       MediaItem(
-        id: MediaItemId(contentType: ContentType.playlists, parentType: MediaItemParentType.rootCollection).toString(),
+        id: MediaItemId(contentType: ContentType.tracks, parentType: MediaItemParentType.rootCollection).toString(),
         // ignore: deprecated_member_use_from_same_package
-        title: _appLocalizations?.playlists ?? ContentType.playlists.toString(),
+        title: _appLocalizations?.tracks ?? ContentType.tracks.toString(),
         playable: false,
       ),
       MediaItem(
         id: MediaItemId(contentType: ContentType.genres, parentType: MediaItemParentType.rootCollection).toString(),
         // ignore: deprecated_member_use_from_same_package
         title: _appLocalizations?.genres ?? ContentType.genres.toString(),
-        playable: false,
-      ),
-      MediaItem(
-        id: MediaItemId(contentType: ContentType.tracks, parentType: MediaItemParentType.rootCollection).toString(),
-        // ignore: deprecated_member_use_from_same_package
-        title: _appLocalizations?.tracks ?? ContentType.tracks.toString(),
         playable: false,
       ),
     ];
@@ -1055,6 +1061,13 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
       return await _androidAutoHelper.getMediaItems(
         MediaItemId(contentType: ContentType.playlists, parentType: MediaItemParentType.rootCollection),
       );
+    } else if (AndroidAutoHelper.isDownloadedId(parentMediaId)) {
+      try {
+        return await _androidAutoHelper.getDownloadedChildren(parentMediaId);
+      } catch (e) {
+        _audioServiceBackgroundTaskLogger.severe(e);
+        return [];
+      }
     } else {
       try {
         final itemId = MediaItemId.fromJson(jsonDecode(parentMediaId) as Map<String, dynamic>);
@@ -1074,6 +1087,9 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
     try {
       if (mediaId == QueueItemSourceNameType.shuffleAll.name) {
         return await _androidAutoHelper.shuffleAllTracks();
+      }
+      if (AndroidAutoHelper.isDownloadedId(mediaId)) {
+        return await _androidAutoHelper.playDownloaded(mediaId);
       }
       final mediaItemId = MediaItemId.fromJson(jsonDecode(mediaId) as Map<String, dynamic>);
 

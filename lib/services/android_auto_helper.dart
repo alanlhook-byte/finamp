@@ -508,6 +508,138 @@ class AndroidAutoHelper {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // "Downloaded" section for Android Auto.
+  // Uses plain string ids (prefix "dl:") rather than MediaItemId JSON, so no model/codegen changes are needed:
+  //   dl:root                    browse: shuffle all + "Downloaded songs" + each downloaded playlist/album
+  //   dl:tracks                  browse: every downloaded track
+  //   dl:c:<collectionId>        browse: shuffle + the downloaded tracks of one playlist/album
+  //   dl:t:<all|collectionId>:<trackId>   play: that list, starting at the track
+  //   dl:shuffle:<all|collectionId>       play: that list, shuffled
+  // Everything here reads from the phone's downloads only, so it works with the server off.
+  // ---------------------------------------------------------------------------
+
+  static const downloadedRootId = "dl:root";
+  static const _dlPrefix = "dl:";
+  static const _allDownloads = "all";
+
+  static bool isDownloadedId(String mediaId) => mediaId.startsWith(_dlPrefix);
+
+  Future<List<DownloadStub>> _downloadedCollections() async {
+    final collections = await _downloadsService.getAllCollections(
+      includeItemTypes: [BaseItemDtoType.playlist, BaseItemDtoType.album],
+    );
+    final result = collections.where((c) => c.baseItem != null).toList();
+    // Playlists first, then albums, each alphabetical
+    result.sort((a, b) {
+      final typeOrder = (a.baseItemType == BaseItemDtoType.playlist ? 0 : 1).compareTo(
+        b.baseItemType == BaseItemDtoType.playlist ? 0 : 1,
+      );
+      if (typeOrder != 0) return typeOrder;
+      return (a.baseItem!.name ?? "").toLowerCase().compareTo((b.baseItem!.name ?? "").toLowerCase());
+    });
+    return result;
+  }
+
+  /// Downloaded tracks for "all" or one collection id, in playable order.
+  Future<(List<BaseItemDto>, BaseItemDto?)> _downloadedTracksFor(String listId) async {
+    if (listId == _allDownloads) {
+      final stubs = await _downloadsService.getAllTracks();
+      final tracks = stubs.map((s) => s.baseItem).nonNulls.toList();
+      tracks.sort((a, b) => (a.name ?? "").toLowerCase().compareTo((b.name ?? "").toLowerCase()));
+      return (tracks, null);
+    }
+    final info = await _downloadsService.getCollectionInfo(id: BaseItemId(listId));
+    final collection = info?.baseItem;
+    if (collection == null) return (<BaseItemDto>[], null);
+    return (await _downloadsService.getCollectionTracks(collection, playable: true), collection);
+  }
+
+  Future<List<MediaItem>> getDownloadedChildren(String parentMediaId) async {
+    final queueService = GetIt.instance<QueueService>();
+
+    if (parentMediaId == downloadedRootId) {
+      final items = <MediaItem>[
+        MediaItem(id: "${_dlPrefix}shuffle:$_allDownloads", title: "Shuffle all downloads", playable: true),
+        MediaItem(id: "${_dlPrefix}tracks", title: "Downloaded songs", playable: false),
+      ];
+      for (final stub in await _downloadedCollections()) {
+        final generated = await queueService.generateMediaItem(
+          stub.baseItem!,
+          parentType: MediaItemParentType.collection,
+          isPlayable: ({item, contentType}) => false,
+        );
+        items.add(generated.copyWith(id: "${_dlPrefix}c:${stub.baseItem!.id}", playable: false));
+      }
+      return items;
+    }
+
+    final String listId;
+    if (parentMediaId == "${_dlPrefix}tracks") {
+      listId = _allDownloads;
+    } else if (parentMediaId.startsWith("${_dlPrefix}c:")) {
+      listId = parentMediaId.substring("${_dlPrefix}c:".length);
+    } else {
+      return [];
+    }
+
+    final (tracks, _) = await _downloadedTracksFor(listId);
+    final items = <MediaItem>[
+      MediaItem(id: "${_dlPrefix}shuffle:$listId", title: GlobalSnackbar.requireL10n.shuffleAll, playable: true),
+    ];
+    for (final track in tracks.take(1000)) {
+      final generated = await queueService.generateMediaItem(
+        track,
+        parentType: MediaItemParentType.collection,
+        isPlayable: ({item, contentType}) => true,
+      );
+      items.add(generated.copyWith(id: "${_dlPrefix}t:$listId:${track.id}", playable: true));
+    }
+    return items;
+  }
+
+  Future<void> playDownloaded(String mediaId) async {
+    final queueService = GetIt.instance<QueueService>();
+
+    final String listId;
+    String? trackId;
+    bool shuffle = false;
+    if (mediaId.startsWith("${_dlPrefix}shuffle:")) {
+      listId = mediaId.substring("${_dlPrefix}shuffle:".length);
+      shuffle = true;
+    } else if (mediaId.startsWith("${_dlPrefix}t:")) {
+      final rest = mediaId.substring("${_dlPrefix}t:".length);
+      final split = rest.indexOf(":");
+      if (split < 0) return;
+      listId = rest.substring(0, split);
+      trackId = rest.substring(split + 1);
+    } else {
+      return;
+    }
+
+    final (tracks, collection) = await _downloadedTracksFor(listId);
+    if (tracks.isEmpty) return;
+
+    final startingIndex = trackId == null ? 0 : tracks.indexWhere((t) => t.id.raw == trackId);
+
+    await queueService.startPlayback(
+      items: tracks,
+      order: shuffle ? FinampPlaybackOrder.shuffled : FinampPlaybackOrder.linear,
+      startingIndex: shuffle ? null : (startingIndex < 0 ? 0 : startingIndex),
+      source: QueueItemSource(
+        type: collection == null
+            ? QueueItemSourceType.allTracks
+            : (collection.type == "Playlist" ? QueueItemSourceType.playlist : QueueItemSourceType.album),
+        name: QueueItemSourceName(
+          type: QueueItemSourceNameType.preTranslated,
+          pretranslatedName: collection?.name ?? "Downloads",
+        ),
+        id: collection?.id ?? BaseItemId(_allDownloads),
+        item: collection,
+      ),
+    );
+  }
+
   Future<void> shuffleAllTracks() async {
     final audioServiceHelper = GetIt.instance<AudioServiceHelper>();
 
