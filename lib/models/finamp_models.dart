@@ -294,30 +294,22 @@ class DefaultSettings {
   static const forceAudioOffloadingOnAndroid = false;
   static const verboseLogging = false;
   static const previousTracksPersistenceMode = PreviousTracksPersistenceMode.persistent;
+  // Personal build: Homeplay home screen layout
   static final homeScreenConfiguration = FinampHomeScreenConfiguration(
-    actions: [
-      QuickActionConfig(action: FinampQuickActions.shuffleTracks),
-      QuickActionConfig(
-        action: FinampQuickActions.playRandomFavoriteItem,
-        itemTypes: {
-          ContentType.tracks,
-          ContentType.albums,
-          ContentType.performingArtists,
-          ContentType.albumArtists,
-          ContentType.playlists,
-          ContentType.genres,
-        },
-      ),
-      QuickActionConfig(action: FinampQuickActions.playPreviousQueue),
-      QuickActionConfig(action: FinampQuickActions.surpriseMe),
-    ],
+    actions: [],
     sections: [
-      HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.recentlyAddedAlbums),
-      HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.favoriteTracks),
+      HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.favoritePlaylists),
+      HomeScreenSectionConfiguration(
+        base: TabsHomeSection(libraryId: currentLibraryPlaceholder, contentType: ContentType.albums),
+        sortConfig: SortAndFilterConfiguration(
+          sortBy: SortBy.sortName,
+          sortOrder: SortOrder.ascending,
+          filters: {ItemFilter(type: ItemFilterType.isFullyDownloaded)},
+        ),
+        customSectionTitle: "Downloaded",
+      ),
       HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.favoriteAlbums),
-      HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.randomAlbumArtists),
       HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.recentlyAddedPlaylists),
-      HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.forgottenFavoriteTracks),
       HomeScreenSectionConfiguration.fromPreset(HomeScreenSectionPresetType.recentQueues),
     ],
   );

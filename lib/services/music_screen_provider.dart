@@ -457,7 +457,10 @@ Future<List<BaseItemDto>?> _buildHomeSectionItemsOffline({
     } else {
       offlineItems = await downloadsService.getAllCollections(
         nameFilter: searchFilter?.extraString.trim(),
-        includeItemTypes: [request.tab.itemType ?? BaseItemDtoType.album], //FIXME support allowing multiple types
+        // Personal build: a home screen section filtered to downloads shows downloaded albums AND playlists together
+        includeItemTypes: _isMixedDownloadsSection(request)
+            ? [BaseItemDtoType.album, BaseItemDtoType.playlist]
+            : [request.tab.itemType ?? BaseItemDtoType.album], //FIXME support allowing multiple types
         // TODO use the filter config for this instead of global(several places)?
         // Might need to refactor sortconfig into some preexising providers to eliminate direct global setting usage
         fullyDownloaded: ref.watch(finampSettingsProvider.onlyShowFullyDownloaded),
@@ -502,6 +505,13 @@ Future<List<BaseItemDto>?> _buildHomeSectionItemsOffline({
 
   return items;
 }
+
+/// Personal build: home screen sections on the Albums or Playlists tab with the "downloaded" filter
+/// list both downloaded albums and downloaded playlists in one row.
+bool _isMixedDownloadsSection(MusicScreenPlayable request) =>
+    request.source.type == QueueItemSourceType.homeScreenSection &&
+    (request.tab == ContentType.albums || request.tab == ContentType.playlists) &&
+    request.sortConfig.filters.any((x) => x.type == ItemFilterType.isFullyDownloaded);
 
 /// Buckets [item] to "A".."Z" or "#" by the first character of its
 /// [BaseItemDto.nameForSorting]. The letters CarPlay shows come from
