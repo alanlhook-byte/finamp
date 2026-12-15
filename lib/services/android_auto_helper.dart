@@ -578,7 +578,9 @@ class AndroidAutoHelper {
         MediaItem(id: "${_dlPrefix}tracks", title: "Downloaded songs", artUri: songsArt, playable: false),
       ];
       for (final stub in await _downloadedCollections()) {
-        // Finamp keeps info for playlists it hasn't downloaded; only list ones with songs on the phone
+        // Only list playlists/albums you downloaded yourself. A playlist that merely shares a song with
+        // something you downloaded counts as "incidental" and is left out.
+        if (!_downloadsService.getStatus(stub, null).isRequired) continue;
         final downloadedTracks = await _downloadsService.getCollectionTracks(stub.baseItem!, playable: true);
         if (downloadedTracks.isEmpty) continue;
         final generated = await queueService.generateMediaItem(
