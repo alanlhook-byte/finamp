@@ -1091,6 +1091,9 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
       if (AndroidAutoHelper.isDownloadedId(mediaId)) {
         return await _androidAutoHelper.playDownloaded(mediaId);
       }
+      if (AndroidAutoHelper.isCollectionActionId(mediaId)) {
+        return await _androidAutoHelper.playCollectionAction(mediaId);
+      }
       final mediaItemId = MediaItemId.fromJson(jsonDecode(mediaId) as Map<String, dynamic>);
 
       return await _androidAutoHelper.playFromMediaId(mediaItemId);

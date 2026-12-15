@@ -5,6 +5,7 @@ import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/services/downloads_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'audio_service_helper.dart';
 import 'finamp_settings_helper.dart';
@@ -559,11 +560,27 @@ class AndroidAutoHelper {
     final queueService = GetIt.instance<QueueService>();
 
     if (parentMediaId == downloadedRootId) {
+      final (allTracks, _) = await _downloadedTracksFor(_allDownloads);
+      final songsArt = allTracks.isEmpty
+          ? null
+          : (await queueService.generateMediaItem(
+              allTracks.first,
+              parentType: MediaItemParentType.collection,
+              isPlayable: ({item, contentType}) => false,
+            )).artUri;
       final items = <MediaItem>[
-        MediaItem(id: "${_dlPrefix}shuffle:$_allDownloads", title: "Shuffle all downloads", playable: true),
-        MediaItem(id: "${_dlPrefix}tracks", title: "Downloaded songs", playable: false),
+        MediaItem(
+          id: "${_dlPrefix}shuffle:$_allDownloads",
+          title: "Shuffle all downloads",
+          artUri: await _shuffleIconUri(),
+          playable: true,
+        ),
+        MediaItem(id: "${_dlPrefix}tracks", title: "Downloaded songs", artUri: songsArt, playable: false),
       ];
       for (final stub in await _downloadedCollections()) {
+        // Finamp keeps info for playlists it hasn't downloaded; only list ones with songs on the phone
+        final downloadedTracks = await _downloadsService.getCollectionTracks(stub.baseItem!, playable: true);
+        if (downloadedTracks.isEmpty) continue;
         final generated = await queueService.generateMediaItem(
           stub.baseItem!,
           parentType: MediaItemParentType.collection,
@@ -585,7 +602,12 @@ class AndroidAutoHelper {
 
     final (tracks, _) = await _downloadedTracksFor(listId);
     final items = <MediaItem>[
-      MediaItem(id: "${_dlPrefix}shuffle:$listId", title: GlobalSnackbar.requireL10n.shuffleAll, playable: true),
+      MediaItem(
+        id: "${_dlPrefix}shuffle:$listId",
+        title: GlobalSnackbar.requireL10n.shuffleAll,
+        artUri: await _shuffleIconUri(),
+        playable: true,
+      ),
     ];
     for (final track in tracks.take(1000)) {
       final generated = await queueService.generateMediaItem(
@@ -660,6 +682,7 @@ class AndroidAutoHelper {
         MediaItem(
           id: QueueItemSourceNameType.shuffleAll.name,
           title: GlobalSnackbar.requireL10n.shuffleAll,
+          artUri: await _shuffleIconUri(),
           playable: true,
         ),
       );
@@ -671,16 +694,70 @@ class AndroidAutoHelper {
         itemId.parentType == MediaItemParentType.collection &&
         (itemId.contentType == ContentType.playlists || itemId.contentType == ContentType.albums);
 
+    // Inside an album/playlist: "Play" and "Shuffle" at the top, since the collection itself now opens instead of playing
+    if (listingCollectionTracks && itemId.itemId != null) {
+      final collection = await getParentFromId(itemId.itemId!);
+      if (collection != null) {
+        final collectionArt = (await queueService.generateMediaItem(
+          collection,
+          parentType: MediaItemParentType.collection,
+          isPlayable: ({item, contentType}) => true,
+        )).artUri;
+        mediaItems.add(
+          MediaItem(id: "${_colPrefix}play:${collection.id}", title: "Play", artUri: collectionArt, playable: true),
+        );
+        mediaItems.add(
+          MediaItem(
+            id: "${_colPrefix}shuffle:${collection.id}",
+            title: GlobalSnackbar.requireL10n.shuffleAll,
+            artUri: await _shuffleIconUri(),
+            playable: true,
+          ),
+        );
+      }
+    }
+
     for (final item in items) {
       final mediaItem = await queueService.generateMediaItem(
         item,
         parentType: MediaItemParentType.collection,
         parentId: listingCollectionTracks && item.type == "Audio" ? itemId.itemId : item.parentId,
-        isPlayable: _isPlayable,
+        isPlayable: _isPlayableInBrowseList,
       );
       mediaItems.add(mediaItem);
     }
     return mediaItems;
+  }
+
+  /// In browse lists, albums and playlists open to show their songs rather than playing straight away.
+  bool _isPlayableInBrowseList({BaseItemDto? item, ContentType? contentType}) {
+    final type = item?.type ?? contentType?.itemType?.jellyfinName;
+    if (type == "MusicAlbum" || type == "Playlist") return false;
+    return _isPlayable(item: item, contentType: contentType);
+  }
+
+  static const _colPrefix = "col:";
+  static bool isCollectionActionId(String mediaId) => mediaId.startsWith(_colPrefix);
+
+  /// Handles the "Play" / "Shuffle" entries at the top of an album or playlist.
+  Future<void> playCollectionAction(String mediaId) async {
+    final rest = mediaId.substring(_colPrefix.length);
+    final split = rest.indexOf(":");
+    if (split < 0) return;
+    final action = rest.substring(0, split);
+    final collection = await getParentFromId(BaseItemId(rest.substring(split + 1)));
+    if (collection == null) return;
+    await _playCollection(collection, shuffle: action == "shuffle");
+  }
+
+  String? _packageName;
+  Future<Uri?> _shuffleIconUri() async {
+    try {
+      _packageName ??= (await PackageInfo.fromPlatform()).packageName;
+      return Uri.parse("android.resource://$_packageName/drawable/baseline_shuffle_white_24");
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<void> playFromMediaId(MediaItemId itemId) async {
@@ -784,10 +861,14 @@ class AndroidAutoHelper {
   /// Returns false if the parent isn't an album/playlist or the track can't be found in it,
   /// so the caller can fall back to the default behaviour.
   Future<bool> _playTrackInCollection(MediaItemId trackId) async {
-    final queueService = GetIt.instance<QueueService>();
-
     final collection = await getParentFromId(trackId.parentId!);
     if (collection == null) return false;
+    return _playCollection(collection, startTrackId: trackId.itemId);
+  }
+
+  /// Plays an album or playlist, optionally starting at a given track or shuffled.
+  Future<bool> _playCollection(BaseItemDto collection, {BaseItemId? startTrackId, bool shuffle = false}) async {
+    final queueService = GetIt.instance<QueueService>();
 
     final ContentType collectionType;
     try {
@@ -805,12 +886,14 @@ class AndroidAutoHelper {
         itemId: collection.id,
       ),
     );
-    final startingIndex = tracks.indexWhere((track) => track.id == trackId.itemId);
+    if (tracks.isEmpty) return false;
+    final startingIndex = startTrackId == null ? 0 : tracks.indexWhere((track) => track.id == startTrackId);
     if (startingIndex < 0) return false;
 
     await queueService.startPlayback(
       items: tracks,
-      startingIndex: startingIndex,
+      order: shuffle ? FinampPlaybackOrder.shuffled : FinampPlaybackOrder.linear,
+      startingIndex: shuffle ? null : startingIndex,
       source: QueueItemSource(
         type: collectionType == ContentType.playlists ? QueueItemSourceType.playlist : QueueItemSourceType.album,
         name: QueueItemSourceName(type: QueueItemSourceNameType.preTranslated, pretranslatedName: collection.name),
