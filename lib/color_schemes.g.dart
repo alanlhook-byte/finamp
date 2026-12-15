@@ -8,7 +8,7 @@ const jellyfinPurpleColor = Color(0xFFAA5CC3);
 const lightColorScheme = ColorScheme(
   brightness: Brightness.light,
   // Primary
-  primary: Color(0xFF00668A),
+  primary: Color(0xFFB85412),
   onPrimary: Color(0xFFFFFFFF),
   primaryContainer: Color(0xFFC4E8FF),
   onPrimaryContainer: Color(0xFF001E2C),
@@ -46,44 +46,53 @@ const lightColorScheme = ColorScheme(
   scrim: Color(0xFF000000),
 );
 
+/// Homeplay dark scheme: Spotify-style neutral near-black surfaces with one orange accent
+/// (matches the cassette icon). Used whenever no custom accent colour is picked in settings.
+const homeplayOrange = Color(0xFFFF8A3D);
 const darkColorScheme = ColorScheme(
   brightness: Brightness.dark,
   // Primary
-  primary: jellyfinBlueColor,
-  onPrimary: Color(0xFF001E2C),
-  primaryContainer: Color(0xFF004C68),
-  onPrimaryContainer: Color(0xFFC3E7FF),
+  primary: homeplayOrange,
+  onPrimary: Color(0xFF2A1200),
+  primaryContainer: Color(0xFF5A2A08),
+  onPrimaryContainer: Color(0xFFFFDBC7),
   // Secondary
-  secondary: Color(0xFF60B4DD),
-  onSecondary: Color(0xFF112732),
-  secondaryContainer: Color(0xFF206B8C),
-  onSecondaryContainer: Color(0xFFCEEEFF),
+  secondary: Color(0xFFE7BDA6),
+  onSecondary: Color(0xFF231A14),
+  secondaryContainer: Color(0xFF2E2A27),
+  onSecondaryContainer: Color(0xFFF5E6DC),
   // Tertiary
-  tertiary: Color(0xFFC979E2),
-  onTertiary: Color(0xFF3D0050),
-  tertiaryContainer: Color(0xFF762A90),
-  onTertiaryContainer: Color(0xFFFAD7FF),
+  tertiary: Color(0xFFFFC56B),
+  onTertiary: Color(0xFF2A1A00),
+  tertiaryContainer: Color(0xFF4A3410),
+  onTertiaryContainer: Color(0xFFFFE6BF),
   // Error
   error: Color(0xFFFFB4AB),
   errorContainer: Color(0xFF93000A),
   onError: Color(0xFF690005),
   onErrorContainer: Color(0xFFFFDAD6),
-  // Background & Surface
-  background: Color(0xFF101315),
-  onBackground: Color(0xFFE1E2E5),
-  surface: Color(0xFF101315),
-  surfaceContainerHighest: Color(0xFF111A1B),
-  onSurface: Color(0xFFE1E2E5),
-  surfaceVariant: Color(0xFF333A3E),
-  onSurfaceVariant: Color(0xFFC0C7CD),
+  // Background & Surface: neutral greys, no colour tint
+  background: Color(0xFF121212),
+  onBackground: Color(0xFFFFFFFF),
+  surface: Color(0xFF121212),
+  surfaceDim: Color(0xFF0C0C0C),
+  surfaceBright: Color(0xFF2A2A2A),
+  surfaceContainerLowest: Color(0xFF0C0C0C),
+  surfaceContainerLow: Color(0xFF181818),
+  surfaceContainer: Color(0xFF1E1E1E),
+  surfaceContainerHigh: Color(0xFF242424),
+  surfaceContainerHighest: Color(0xFF2A2A2A),
+  onSurface: Color(0xFFFFFFFF),
+  surfaceVariant: Color(0xFF2A2A2A),
+  onSurfaceVariant: Color(0xFFB3B3B3),
   // Other colors
-  outline: Color(0xFF80878C),
-  onInverseSurface: Color(0xFF191C1E),
-  inverseSurface: Color(0xFFE1E2E5),
-  inversePrimary: Color(0xFF00668A),
+  outline: Color(0xFF727272),
+  onInverseSurface: Color(0xFF121212),
+  inverseSurface: Color(0xFFEDEDED),
+  inversePrimary: Color(0xFFA34A10),
   shadow: Color(0xFF000000),
-  surfaceTint: Color(0xFF7BD0FF),
-  outlineVariant: Color(0xFF41484D),
+  surfaceTint: Color(0x00000000),
+  outlineVariant: Color(0xFF3A3A3A),
   scrim: Color(0xFF000000),
 );
 

@@ -119,7 +119,7 @@ class DefaultSettings {
   // These consts are so that we can easily keep the same default for
   // FinampSettings's constructor and Hive's defaultValue.
   static const isOffline = false;
-  static const themeMode = ThemeMode.system;
+  static const themeMode = ThemeMode.dark; // personal build: Spotify-style dark by default
   static const amoledTheme = false;
   static const Locale? locale = null;
   static const Color? accentColor = null;
@@ -244,7 +244,7 @@ class DefaultSettings {
   static const showAlbumReleaseDateOnPlayerScreen = false;
   static const releaseDateFormat = ReleaseDateFormat.year;
   static const double currentVolume = 1.0;
-  static const autoOffline = AutoOfflineOption.disconnected;
+  static const autoOffline = AutoOfflineOption.unreachable; // personal build default
   static const autoOfflineListenerActive = true;
   static const audioFadeOutDuration = Duration(milliseconds: 0);
   static const audioFadeInDuration = Duration(milliseconds: 0);

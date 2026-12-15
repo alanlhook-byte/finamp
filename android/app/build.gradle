@@ -64,7 +64,7 @@ android {
             if (project.hasProperty('personalBuild')) {
                 // Personal fork build: separate app id so it installs alongside Play Store Finamp
                 applicationIdSuffix '.personal'
-                resValue "string", "app_name", "Finamp Personal"
+                resValue "string", "app_name", "Homeplay"
             } else {
                 resValue "string", "app_name", "Finamp"
             }

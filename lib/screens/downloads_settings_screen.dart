@@ -9,6 +9,7 @@ import 'package:finamp/screens/downloads_location_screen.dart';
 import 'package:finamp/services/downloads_service.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
+import 'package:finamp/services/storage_cap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
@@ -41,6 +42,7 @@ class _DownloadsSettingsScreenState extends State<DownloadsSettingsScreen> {
             onTap: () => Navigator.of(context).pushNamed(DownloadsLocationScreen.routeName),
           ),
           if (Platform.isIOS || Platform.isAndroid) const RequireWifiSwitch(),
+          const DownloadStorageCapTile(),
           const SyncFavoritesSwitch(),
           ListTile(
             // TODO real UI for this
@@ -313,6 +315,48 @@ class _BufferSizeListTileState extends State<DownloadSizeWarningCutoffTile> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Personal build: limit on how much space downloads may use.
+class DownloadStorageCapTile extends StatefulWidget {
+  const DownloadStorageCapTile({super.key});
+
+  @override
+  State<DownloadStorageCapTile> createState() => _DownloadStorageCapTileState();
+}
+
+class _DownloadStorageCapTileState extends State<DownloadStorageCapTile> {
+  int? _capGb;
+
+  @override
+  void initState() {
+    super.initState();
+    StorageCap.getCapGb().then((value) {
+      if (mounted) setState(() => _capGb = value);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.sd_storage),
+      title: const Text("Download storage limit"),
+      subtitle: const Text("New downloads stop once your downloads use this much space"),
+      trailing: _capGb == null
+          ? null
+          : DropdownButton<int>(
+              value: StorageCap.options.contains(_capGb) ? _capGb : 0,
+              items: StorageCap.options
+                  .map((gb) => DropdownMenuItem<int>(value: gb, child: Text(StorageCap.label(gb))))
+                  .toList(),
+              onChanged: (value) async {
+                if (value == null) return;
+                await StorageCap.setCapGb(value);
+                if (mounted) setState(() => _capGb = value);
+              },
+            ),
     );
   }
 }

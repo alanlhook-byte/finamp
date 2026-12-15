@@ -39,6 +39,16 @@ Future<void> startNetworkAutomation() async {
 
   Connectivity().onConnectivityChanged.listen(_onConnectivityChange);
 
+  // Personal build: with "Unreachable" auto-offline, re-check the server every minute, so switching
+  // happens when the home server goes off or comes back even if the phone's network didn't change.
+  Timer.periodic(const Duration(minutes: 1), (_) {
+    if (FinampSettingsHelper.finampSettings.autoOffline != AutoOfflineOption.unreachable) return;
+    if (!FinampSettingsHelper.finampSettings.autoOfflineListenerActive) return;
+    for (final target in ServerPingType.values) {
+      container.invalidate(serverReachabilityProvider(target));
+    }
+  });
+
   container.listen(setLocalUrlProvider, (_, isLocal) {
     if (isLocal == null) return;
     final user = GetIt.instance<FinampUserHelper>().currentUser;

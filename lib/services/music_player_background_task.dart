@@ -1046,6 +1046,8 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   /// There are some special IDs that might be passed to this method:
   /// - [AudioService.browsableRootId] is passed when the client requests the root menu (the list of top-level categories)
   /// - [AudioService.recentRootId] is passed when the client requests the recent items (e.g. in the "For you" section of Android Auto).
+  static const _resumeMediaId = "resume:last";
+
   @override
   Future<List<MediaItem>> getChildren(String parentMediaId, [Map<String, dynamic>? options]) async {
     // display root category/parent
@@ -1056,11 +1058,19 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
       return _getRootMenu();
     } else if (parentMediaId == AudioService.recentRootId) {
-      // return await _androidAutoHelper.getRecentItems();
-      // return playlists for now
-      return await _androidAutoHelper.getMediaItems(
-        MediaItemId(contentType: ContentType.playlists, parentType: MediaItemParentType.rootCollection),
-      );
+      // Playback resumption: Android / Android Auto asks for the most recent item when you connect,
+      // and shows it as "continue playing". Return the last queue's current track; playing it resumes that queue.
+      try {
+        final queueService = GetIt.instance<QueueService>();
+        await queueService.ensureQueueLoaded();
+        final current = queueService.getCurrentTrack();
+        if (current != null) {
+          return [current.item.copyWith(id: _resumeMediaId, playable: true)];
+        }
+      } catch (e) {
+        _audioServiceBackgroundTaskLogger.warning("Couldn't build resume item: $e");
+      }
+      return [];
     } else if (AndroidAutoHelper.isDownloadedId(parentMediaId)) {
       try {
         return await _androidAutoHelper.getDownloadedChildren(parentMediaId);
@@ -1087,6 +1097,9 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
     try {
       if (mediaId == QueueItemSourceNameType.shuffleAll.name) {
         return await _androidAutoHelper.shuffleAllTracks();
+      }
+      if (mediaId == _resumeMediaId) {
+        return await play();
       }
       if (AndroidAutoHelper.isDownloadedId(mediaId)) {
         return await _androidAutoHelper.playDownloaded(mediaId);

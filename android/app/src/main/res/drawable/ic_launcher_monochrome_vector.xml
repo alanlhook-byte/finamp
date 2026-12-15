@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Homeplay cassette icon (generated) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M27,33 H81 A5,5 0 0 1 86,38 V70 A5,5 0 0 1 81,75 H27 A5,5 0 0 1 22,70 V38 A5,5 0 0 1 27,33 Z M43,44 H65 A6,6 0 0 1 71,50 V50 A6,6 0 0 1 65,56 H43 A6,6 0 0 1 37,50 V50 A6,6 0 0 1 43,44 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M41.0,50 A4.0,4.0 0 1 0 49.0,50 A4.0,4.0 0 1 0 41.0,50 Z M43.2,50 A1.8,1.8 0 1 0 46.8,50 A1.8,1.8 0 1 0 43.2,50 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M59.0,50 A4.0,4.0 0 1 0 67.0,50 A4.0,4.0 0 1 0 59.0,50 Z M61.2,50 A1.8,1.8 0 1 0 64.8,50 A1.8,1.8 0 1 0 61.2,50 Z"/>
+</vector>

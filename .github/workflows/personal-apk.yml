@@ -1,4 +1,4 @@
-name: Build personal APK
+name: Build Homeplay APK
 
 # Builds a signed release APK on every push to the redesign branch (or on demand)
 # and publishes it to the "latest-build" release so it can be downloaded straight to a phone.
@@ -64,13 +64,13 @@ jobs:
       - name: Rename APK
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "finamp-personal.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "homeplay.apk"
           echo "Built version $VERSION from ${GITHUB_SHA::7}"
 
       - uses: actions/upload-artifact@v6
         with:
-          name: finamp-personal.apk
-          path: finamp-personal.apk
+          name: homeplay.apk
+          path: homeplay.apk
           compression-level: 0
 
       - name: Publish to latest-build release
@@ -78,7 +78,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest-build --yes --cleanup-tag || true
-          gh release create latest-build finamp-personal.apk \
-            --title "Latest personal build (${GITHUB_SHA::7})" \
+          gh release create latest-build homeplay.apk \
+            --title "Latest Homeplay build (${GITHUB_SHA::7})" \
             --notes "Built from $(git log -1 --format='%s')" \
             --prerelease

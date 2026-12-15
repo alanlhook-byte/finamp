@@ -1,3 +1,4 @@
+import 'package:finamp/services/storage_cap.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
@@ -435,6 +436,21 @@ class DownloadsService {
     required DownloadProfile transcodeProfile,
     BaseItemId? viewId,
   }) async {
+    // Personal build: optional storage cap (Download settings). Only checked for songs/albums/playlists.
+    if (stub.type == DownloadItemType.track || stub.type == DownloadItemType.collection) {
+      final capGb = await StorageCap.getCapGb();
+      if (capGb > 0) {
+        final used = await getFileSize(_anchor);
+        if (used >= StorageCap.gbToBytes(capGb)) {
+          _downloadsLogger.info("Download refused: storage cap of $capGb GB reached ($used bytes used)");
+          GlobalSnackbar.message(
+            (_) =>
+                "Download limit reached (${StorageCap.label(capGb)}). Delete some downloads or raise the limit in Download settings.",
+          );
+          return;
+        }
+      }
+    }
     // Comment https://github.com/jmshrv/finamp/issues/134#issuecomment-1563441355
     // suggests this does not make a request and always returns failure
     /*if (downloadLocation.needsPermission) {
