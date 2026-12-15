@@ -56,6 +56,8 @@ jobs:
           keyPassword=finamp-personal
           EOF
 
+      # Test-only package breaks release builds on this Flutter version; not needed in the app
+      - run: flutter pub remove integration_test
       - run: flutter pub get
       - run: flutter build apk --release --no-pub --split-per-abi --target-platform android-arm64 --android-project-arg=personalBuild=true
 
