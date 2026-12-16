@@ -1,3 +1,4 @@
+import 'package:finamp/screens/smart_playlists_screen.dart';
 import 'package:finamp/components/SettingsScreen/logout_list_tile.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
 import 'package:finamp/components/finamp_icon.dart';
@@ -153,6 +154,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             leading: const Icon(Icons.compress),
             title: Text(AppLocalizations.of(context)!.transcoding),
             onTap: () => Navigator.of(context).pushNamed(TranscodingSettingsScreen.routeName),
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome),
+            title: const Text("Smart playlists"),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SmartPlaylistsScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.download),

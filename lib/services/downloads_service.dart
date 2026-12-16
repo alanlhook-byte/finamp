@@ -541,6 +541,9 @@ class DownloadsService {
   }
 
   /// Re-syncs every download node.
+  /// Personal build: total size of everything downloaded, in bytes.
+  Future<int> getTotalDownloadSize() => getFileSize(_anchor);
+
   Future<void> resyncAll({bool forceSync = false}) => resync(_anchor, null, forceSync: forceSync);
 
   /// Re-syncs the specified stub and all descendants.  For this to work correctly

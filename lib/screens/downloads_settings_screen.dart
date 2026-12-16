@@ -329,6 +329,7 @@ class DownloadStorageCapTile extends StatefulWidget {
 
 class _DownloadStorageCapTileState extends State<DownloadStorageCapTile> {
   int? _capGb;
+  int? _usedBytes;
 
   @override
   void initState() {
@@ -336,6 +337,17 @@ class _DownloadStorageCapTileState extends State<DownloadStorageCapTile> {
     StorageCap.getCapGb().then((value) {
       if (mounted) setState(() => _capGb = value);
     });
+    GetIt.instance<DownloadsService>().getTotalDownloadSize().then((value) {
+      if (mounted) setState(() => _usedBytes = value);
+    });
+  }
+
+  String get _usageText {
+    if (_usedBytes == null) return "Working out how much space downloads use…";
+    final usedGb = _usedBytes! / (1024 * 1024 * 1024);
+    final used = usedGb < 1 ? "${(_usedBytes! / (1024 * 1024)).toStringAsFixed(0)} MB" : "${usedGb.toStringAsFixed(1)} GB";
+    if (_capGb == null || _capGb == 0) return "Using $used. No limit set.";
+    return "Using $used of your ${StorageCap.label(_capGb!)} limit";
   }
 
   @override
@@ -343,7 +355,8 @@ class _DownloadStorageCapTileState extends State<DownloadStorageCapTile> {
     return ListTile(
       leading: const Icon(Icons.sd_storage),
       title: const Text("Download storage limit"),
-      subtitle: const Text("New downloads stop once your downloads use this much space"),
+      subtitle: Text("$_usageText\nNew downloads stop once your downloads use this much space"),
+      isThreeLine: true,
       trailing: _capGb == null
           ? null
           : DropdownButton<int>(

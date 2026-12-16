@@ -1,3 +1,4 @@
+import 'package:finamp/services/smart_playlists.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -384,6 +385,7 @@ Future<void> _setupProviders({bool integrationTesting = false}) async {
 
   DataSourceService.create();
   await applyHomeplayDefaultsOnce();
+  unawaited(SmartPlaylists.refreshDueInBackground());
   await startNetworkAutomation();
   GetIt.instance<JellyfinApiHelper>().setUpSettingsListener();
 
