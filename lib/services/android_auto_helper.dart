@@ -575,7 +575,13 @@ class AndroidAutoHelper {
           artUri: await _shuffleIconUri(),
           playable: true,
         ),
-        MediaItem(id: "${_dlPrefix}tracks", title: "Downloaded songs", artUri: songsArt, playable: false),
+        MediaItem(
+          id: "${_dlPrefix}tracks",
+          title: "Downloaded songs",
+          artUri: songsArt,
+          playable: false,
+          extras: {_playableStyleKey: _styleList},
+        ),
       ];
       for (final stub in await _downloadedCollections()) {
         // Only list playlists/albums you downloaded yourself. A playlist that merely shares a song with
@@ -588,7 +594,13 @@ class AndroidAutoHelper {
           parentType: MediaItemParentType.collection,
           isPlayable: ({item, contentType}) => false,
         );
-        items.add(generated.copyWith(id: "${_dlPrefix}c:${stub.baseItem!.id}", playable: false));
+        items.add(
+          generated.copyWith(
+            id: "${_dlPrefix}c:${stub.baseItem!.id}",
+            playable: false,
+            extras: {...?generated.extras, _playableStyleKey: _styleList},
+          ),
+        );
       }
       return items;
     }
@@ -726,6 +738,10 @@ class AndroidAutoHelper {
         parentId: listingCollectionTracks && item.type == "Audio" ? itemId.itemId : item.parentId,
         isPlayable: _isPlayableInBrowseList,
       );
+      // Albums/playlists open to a song list: show the songs as a list, not tiles (easier to read in the car)
+      if (mediaItem.playable == false) {
+        mediaItem.extras?[_playableStyleKey] = _styleList;
+      }
       mediaItems.add(mediaItem);
     }
     return mediaItems;
@@ -739,6 +755,8 @@ class AndroidAutoHelper {
   }
 
   static const _colPrefix = "col:";
+  static const _playableStyleKey = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT";
+  static const _styleList = 1;
   static bool isCollectionActionId(String mediaId) => mediaId.startsWith(_colPrefix);
 
   /// Handles the "Play" / "Shuffle" entries at the top of an album or playlist.
