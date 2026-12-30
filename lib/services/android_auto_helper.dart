@@ -732,9 +732,11 @@ class AndroidAutoHelper {
     }
 
     for (final item in items) {
+      // Songs listed in the top-level Songs tab are marked rootCollection, so a tap can queue the rest of that list
+      final inSongsTab = itemId.parentType == MediaItemParentType.rootCollection && item.type == "Audio";
       final mediaItem = await queueService.generateMediaItem(
         item,
-        parentType: MediaItemParentType.collection,
+        parentType: inSongsTab ? MediaItemParentType.rootCollection : MediaItemParentType.collection,
         parentId: listingCollectionTracks && item.type == "Audio" ? itemId.itemId : item.parentId,
         isPlayable: _isPlayableInBrowseList,
       );
@@ -835,6 +837,26 @@ class AndroidAutoHelper {
       );
       return;
     }
+    // A song tapped in the Songs tab: queue that same list, starting at the song.
+    if (itemId.contentType == ContentType.tracks && itemId.parentType == MediaItemParentType.rootCollection) {
+      final songs = await getBaseItems(
+        MediaItemId(contentType: ContentType.tracks, parentType: MediaItemParentType.rootCollection),
+      );
+      final startingIndex = songs.indexWhere((t) => t.id == itemId.itemId);
+      if (startingIndex >= 0) {
+        await GetIt.instance<QueueService>().startPlayback(
+          items: songs,
+          startingIndex: startingIndex,
+          source: QueueItemSource(
+            type: QueueItemSourceType.allTracks,
+            name: QueueItemSourceName(type: QueueItemSourceNameType.preTranslated, pretranslatedName: "Songs"),
+            id: BaseItemId("songs"),
+          ),
+        );
+        return;
+      }
+    }
+
     // A single track tapped inside an album or playlist: queue the whole collection, starting at that track.
     if (itemId.contentType == ContentType.tracks && itemId.parentId != null) {
       final started = await _playTrackInCollection(itemId);

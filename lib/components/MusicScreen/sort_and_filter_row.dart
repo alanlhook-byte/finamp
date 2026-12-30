@@ -317,6 +317,24 @@ class SortAndFilterRow extends ConsumerWidget {
                   },
                 ),
               ),
+              // Personal build: one-tap "downloaded only" toggle for the library tabs
+              if (!removeOnly && contentType != ContentType.inPlaylistOrAlbum)
+                Builder(
+                  builder: (context) {
+                    final downloadedOnly = ref.watch(finampSettingsProvider.onlyShowFullyDownloaded);
+                    final color = downloadedOnly
+                        ? ColorScheme.of(context).primary
+                        : TextTheme.of(context).bodyMedium?.color?.withValues(alpha: 0.7);
+                    return SimpleButton(
+                      icon: downloadedOnly ? TablerIcons.circle_check_filled : TablerIcons.download,
+                      text: "Downloaded",
+                      iconColor: color,
+                      textColor: color,
+                      fontWeight: downloadedOnly ? FontWeight.w600 : FontWeight.normal,
+                      onPressed: () => FinampSetters.setOnlyShowFullyDownloaded(!downloadedOnly),
+                    );
+                  },
+                ),
               if (!removeOnly)
                 SimpleButton(
                   icon: currentConfig.sortOrder.getIcon(),
